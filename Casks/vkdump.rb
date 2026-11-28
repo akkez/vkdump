@@ -1,9 +1,9 @@
 cask "vkdump" do
   arch arm: "arm64", intel: "x86_64"
 
-  version "0.6"
-  sha256 arm:   "f842cacd645ba07acff087dc71b47625bb249fda5e46bdecbfa550205246b5f5",
-         intel: "dcae9ec22ed482a2df2e17f7b5fa5dfa1040cc554ee840afb8f796fb4db4e933"
+  version "0.7"
+  sha256 arm:   "6947aaffc8b77f89a63934b0cf6909133d7fa75657924ca132c09e978ca1e7eb",
+         intel: "50da1b8d45f67372c1a363715a0dfbf80dba86e489952fd14cf6ad7f14fccaa9"
 
   url "https://github.com/akkez/vkdump/releases/download/v#{version}/vkdump-macos-#{arch}.zip"
   name "VKdump"

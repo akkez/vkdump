@@ -127,7 +127,7 @@ def _vk_id_from_href(href: str) -> int | None:
     """Resolve a VK profile URL to a numeric peer id. Communities (club/public/event)
     come back negative to match VK's peer-id convention.
     """
-    m = re.search(r"https?://vk\.com/(id|club|public|event)(\d+)", href)
+    m = re.search(r"https?://vk\.(?:com|ru)/(id|club|public|event)(\d+)", href)
     if not m:
         return None
     n = int(m.group(2))

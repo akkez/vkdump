@@ -5,6 +5,8 @@ no real names, profile ids, or message excerpts. The shapes mirror what VK's
 HTML exporter emits, observed via the dump survey that drove the parser
 design (see ARCHITECTURE.md "Chat-event attachments").
 """
+import pytest
+
 from vkdump.parsers.vk.chat_events import (
     CHAT_EVENT_SUBTYPES,
     _RU_PATTERNS,
@@ -335,3 +337,22 @@ def test_subtype_tuple_matches_literal_union() -> None:
     from typing import get_args
 
     assert set(get_args(ChatEventSubtype)) == set(CHAT_EVENT_SUBTYPES)
+
+
+@pytest.mark.parametrize("vk_domain", ["vk.com", "vk.ru"])
+@pytest.mark.parametrize("scheme", ["http", "https"])
+@pytest.mark.parametrize("prefix, expected_id", [("id", 100), ("club", -100), ("public", -100), ("event", -100)])
+def test_event_profile_domains(vk_domain: str, scheme: str, prefix: str, expected_id: int) -> None:
+    actor_url = f"{scheme}://{vk_domain}/{prefix}100"
+    target_url = f"{scheme}://{vk_domain}/id200"
+    att = parse_chat_event(
+        f'<a class="im_srv_lnk" href="{actor_url}">Sample Actor</a> пригласил '
+        f'<a class="im_srv_lnk" href="{target_url}">Sample Target</a>'
+    )
+    assert att is not None
+    assert att.data["actor"] == {
+        "vk_id": expected_id, "display_name": "Sample Actor", "profile_url": actor_url,
+    }
+    assert att.data["target"] == {
+        "vk_id": 200, "display_name": "Sample Target", "profile_url": target_url,
+    }

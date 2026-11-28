@@ -70,10 +70,10 @@ def _parse_one(html: str):
 # ----------------------------- senders ------------------------------
 
 
-def test_sender_user_id_link_ru() -> None:
-    """`vk.com/id<N>` link + Russian date."""
+@pytest.mark.parametrize("vk_domain", ["vk.com", "vk.ru"])
+def test_sender_user_id_link_ru(vk_domain: str) -> None:
     m = _parse_one(_wrap(
-        '<div class="message__header"><a href="https://vk.com/id12345">'
+        f'<div class="message__header"><a href="https://{vk_domain}/id12345">'
         'Ivan Ivanov</a>, 2 фев 2020 в 22:46:22</div>'
         '<div>hi<div class="kludges"></div></div>'
     ))
@@ -83,10 +83,11 @@ def test_sender_user_id_link_ru() -> None:
     assert m.sent_at == datetime(2020, 2, 2, 22, 46, 22)
 
 
-def test_sender_user_id_link_en() -> None:
+@pytest.mark.parametrize("vk_domain", ["vk.com", "vk.ru"])
+def test_sender_user_id_link_en(vk_domain: str) -> None:
     """English `at H:MM:SS am/pm on D MMM YYYY` date format."""
     m = _parse_one(_wrap(
-        '<div class="message__header"><a href="https://vk.com/id12345">'
+        f'<div class="message__header"><a href="https://{vk_domain}/id12345">'
         'Jane Doe</a>, at 7:15:40 pm on 3 Nov 2014</div>'
         '<div>hello<div class="kludges"></div></div>'
     ))
@@ -103,10 +104,11 @@ def test_sender_user_id_link_en() -> None:
         ("event", -100),    # event community
     ],
 )
-def test_sender_community_link_signed(prefix: str, expected_signed: int) -> None:
+@pytest.mark.parametrize("vk_domain", ["vk.com", "vk.ru"])
+def test_sender_community_link_signed(prefix: str, expected_signed: int, vk_domain: str) -> None:
     """public/club/event prefixes all collapse to a negative vk_id."""
     m = _parse_one(_wrap(
-        f'<div class="message__header"><a href="https://vk.com/{prefix}100">'
+        f'<div class="message__header"><a href="https://{vk_domain}/{prefix}100">'
         f'Example Group</a>, 1 янв 2024 в 0:00:00</div>'
         f'<div>x<div class="kludges"></div></div>'
     ))

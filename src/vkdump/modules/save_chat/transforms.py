@@ -24,7 +24,7 @@ _MESSAGE_OPEN_RE = re.compile(
 # represent with a negative peer id in DB).
 _SENDER_LINK_RE = re.compile(
     r'(<div class="message__header">[^<]*'
-    r'<a href="https://vk\.com/)'
+    r'<a href="https://vk\.(?:com|ru)/)'
     r'(?P<prefix>id|public|club|event)'
     r'(?P<num>\d+)'
     r'(?P<after>"[^>]*>)'

@@ -392,6 +392,7 @@ def test_description_kept_for_non_photo_attachments(ctx: TransformContext) -> No
 
 def _msg_block_with_sender(
     msg_id: int, vk_id: int, sender_name: str, body_inner: str = "",
+    vk_domain: str = "vk.com",
 ) -> str:
     """A VK-style message block whose header carries an `<a>` link to
     the sender (id<num> or club<num>). Used to exercise the sender-name
@@ -400,7 +401,7 @@ def _msg_block_with_sender(
     prefix = "id" if vk_id > 0 else "club"
     n = abs(vk_id)
     header = (
-        f'<a href="https://vk.com/{prefix}{n}">{sender_name}</a>'
+        f'<a href="https://{vk_domain}/{prefix}{n}">{sender_name}</a>'
         ', 1 янв 2024 в 12:00:00'
     )
     return (
@@ -412,24 +413,27 @@ def _msg_block_with_sender(
     )
 
 
-def test_sender_transform_replaces_name(ctx: TransformContext) -> None:
+@pytest.mark.parametrize("vk_domain", ["vk.com", "vk.ru"])
+def test_sender_transform_replaces_name(ctx: TransformContext, vk_domain: str) -> None:
     ctx.user_names = {123: "DELETED (Aa Bb)"}
-    html = _page([_msg_block_with_sender(1, 123, "DELETED")])
+    html = _page([_msg_block_with_sender(1, 123, "DELETED", vk_domain=vk_domain)])
     new_html, _, _ = _transform_page(html, "t.html", ctx)
     assert ">DELETED (Aa Bb)</a>" in new_html
     assert ">DELETED</a>" not in new_html
     # The href itself is preserved verbatim.
-    assert 'href="https://vk.com/id123"' in new_html
+    assert f'href="https://{vk_domain}/id123"' in new_html
 
 
-def test_sender_transform_handles_community_negative_id(ctx: TransformContext) -> None:
+@pytest.mark.parametrize("vk_domain", ["vk.com", "vk.ru"])
+@pytest.mark.parametrize("prefix", ["club", "public", "event"])
+def test_sender_transform_handles_community_negative_id(ctx: TransformContext, vk_domain: str, prefix: str) -> None:
     """club/public/event hrefs map to a negative peer id in DB. The
     transform must flip sign when looking the name up."""
     ctx.user_names = {-456: "Renamed Community"}
-    html = _page([_msg_block_with_sender(2, -456, "Old Name")])
+    html = _page([_msg_block_with_sender(2, -456, "Old Name", vk_domain=vk_domain).replace("/club456", f"/{prefix}456")])
     new_html, _, _ = _transform_page(html, "t.html", ctx)
     assert ">Renamed Community</a>" in new_html
-    assert 'href="https://vk.com/club456"' in new_html
+    assert f'href="https://{vk_domain}/{prefix}456"' in new_html
 
 
 def test_sender_transform_noop_when_db_lacks_user(ctx: TransformContext) -> None:
@@ -507,15 +511,16 @@ def test_self_sender_falls_back_to_token_when_name_unknown(
     assert '<a href="https://vk.com/id99">Вы</a>,' in new_html
 
 
-def test_self_sender_does_not_touch_linked_headers(ctx: TransformContext) -> None:
+@pytest.mark.parametrize("vk_domain", ["vk.com", "vk.ru"])
+def test_self_sender_does_not_touch_linked_headers(ctx: TransformContext, vk_domain: str) -> None:
     """A header that already has an `<a>` link (foreign sender) must
     pass through this transform untouched."""
     ctx.account_vk_id = 42
     ctx.user_names = {42: "Owner Name", 123: "Stranger"}
-    html = _page([_msg_block_with_sender(1, 123, "Stranger")])
+    html = _page([_msg_block_with_sender(1, 123, "Stranger", vk_domain=vk_domain)])
     new_html, _, _ = _transform_page(html, "t.html", ctx)
     # Stranger's link survives.
-    assert 'href="https://vk.com/id123"' in new_html
+    assert f'href="https://{vk_domain}/id123"' in new_html
     assert ">Stranger</a>" in new_html
     # No id42 link sneaks in (this isn't a self message).
     assert "https://vk.com/id42" not in new_html
